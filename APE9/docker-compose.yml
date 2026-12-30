@@ -1,0 +1,46 @@
+# ---------------------------------------------------------
+# docker-compose.yml – orchestrates the Spring Boot app + PostgreSQL
+# ---------------------------------------------------------
+version: "3.8"
+
+services:
+  app:
+    build: .
+    # Publish the application port to the host
+    ports:
+      - "8080:8080"
+    # Environment variables for Spring DataSource (override builder defaults)
+    environment:
+      - SPRING_DATASOURCE_URL=jdbc:postgresql://db:5432/mydb
+      - SPRING_DATASOURCE_USERNAME=admin
+      - SPRING_DATASOURCE_PASSWORD=secret
+    # The app depends on the database being ready
+    depends_on:
+      - db
+    # Attach to the app network (service-internal DNS)
+    networks:
+      - app-network
+
+  db:
+    # Use the official PostgreSQL image
+    image: postgres:15
+    # Persist data across container restarts
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    # Set initial database/user/password
+    environment:
+      - POSTGRES_DB=mydb
+      - POSTGRES_USER=admin
+      - POSTGRES_PASSWORD=secret
+    # Attach to the same network
+    networks:
+      - app-network
+
+# User-defined bridge network enabling service discovery (app ↔ db)
+networks:
+  app-network:
+    driver: bridge
+
+# Named volume for PostgreSQL data persistence
+volumes:
+  postgres_data:
